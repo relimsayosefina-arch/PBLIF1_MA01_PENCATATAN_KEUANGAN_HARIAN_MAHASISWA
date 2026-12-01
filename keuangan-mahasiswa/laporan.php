@@ -18,11 +18,11 @@
   <div class="layout">
 
     <div class="sidebar">
-      <a href="dashboard.html">Dashboard</a>
-      <a href="kategori.html">Kategori</a>
-      <a href="transaksi.html">Transaksi</a>
-      <a href="laporan.html" class="aktif">Laporan</a>
-      <a href="login.html" id="logout">Logout</a>
+      <a href="dashboard.php">Dashboard</a>
+      <a href="kategori.php">Kategori</a>
+      <a href="transaksi.php">Transaksi</a>
+      <a href="laporan.php" class="aktif">Laporan</a>
+      <a href="login.php" id="logout">Logout</a>
     </div>
 
     <div class="konten">

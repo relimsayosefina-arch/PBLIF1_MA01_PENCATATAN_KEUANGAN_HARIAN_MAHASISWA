@@ -34,7 +34,7 @@
         <button class="btn btn-utama btn-penuh" type="submit">Masuk</button>
       </form>
 
-      <p class="link-bawah">Belum punya akun? <a href="registrasi.html">Registrasi</a></p>
+      <p class="link-bawah">Belum punya akun? <a href="registrasi.php">Registrasi</a></p>
     </div>
   </div>
 

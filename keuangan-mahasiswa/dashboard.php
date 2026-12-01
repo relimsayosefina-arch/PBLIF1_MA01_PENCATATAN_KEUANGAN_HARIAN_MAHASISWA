@@ -20,11 +20,11 @@
 
     <!-- MENU SAMPING -->
     <div class="sidebar">
-      <a href="dashboard.html" class="aktif">Dashboard</a>
-      <a href="kategori.html">Kategori</a>
-      <a href="transaksi.html">Transaksi</a>
-      <a href="laporan.html">Laporan</a>
-      <a href="login.html" id="logout">Logout</a>
+      <a href="dashboard.php" class="aktif">Dashboard</a>
+      <a href="kategori.php">Kategori</a>
+      <a href="transaksi.php">Transaksi</a>
+      <a href="laporan.php">Laporan</a>
+      <a href="login.php" id="logout">Logout</a>
     </div>
 
     <div class="konten">
@@ -49,9 +49,9 @@
 
       <div class="kotak">
         <h3>Akses Cepat</h3>
-        <a class="btn btn-utama" href="transaksi.html">Tambah Transaksi</a>
-        <a class="btn" href="kategori.html">Kelola Kategori</a>
-        <a class="btn" href="laporan.html">Lihat Laporan</a>
+        <a class="btn btn-utama" href="transaksi.php">Tambah Transaksi</a>
+        <a class="btn" href="kategori.php">Kelola Kategori</a>
+        <a class="btn" href="laporan.php">Lihat Laporan</a>
       </div>
 
       <!-- 5 transaksi terbaru (diisi otomatis) -->
@@ -67,5 +67,6 @@
   </div>
   <script src="script.js"></script>
   <script src="aplikasi.js"></script>
+  <script src="navigasi.js"></script>
 </body>
 </html>

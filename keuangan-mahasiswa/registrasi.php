@@ -44,7 +44,7 @@
         <button class="btn btn-utama btn-penuh" type="submit">Daftar</button>
       </form>
 
-      <p class="link-bawah">Sudah punya akun? <a href="login.html">Masuk di sini</a></p>
+      <p class="link-bawah">Sudah punya akun? <a href="login.php">Masuk di sini</a></p>
     </div>
   </div>
 
