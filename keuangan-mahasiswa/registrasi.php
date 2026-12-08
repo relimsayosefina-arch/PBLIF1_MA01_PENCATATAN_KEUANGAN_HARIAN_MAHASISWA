@@ -5,13 +5,14 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Registrasi</title>
   <!-- Menghubungkan halaman ini dengan file desain (CSS) -->
-  <link rel="stylesheet" href="style.css">
+ <link rel="icon" type="image/png" href="logo.png">
+  <link rel="stylesheet" href="style.css?v=3">
 </head>
 <body>
 
   <!-- BAGIAN ATAS: logo dan nama aplikasi -->
   <div class="header">
-    <div class="logo">LOGO</div>
+    <img class="logo" src="logo.png" alt="Logo aplikasi" width="52" height="52">
     <div class="judul-app">Aplikasi Pencatatan Keuangan Harian<br>Mahasiswa</div>
   </div>
 

@@ -4,12 +4,13 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Transaksi</title>
-  <link rel="stylesheet" href="style.css">
+  <link rel="icon" type="image/png" href="logo.png">
+  <link rel="stylesheet" href="style.css?v=3">
 </head>
 <body data-halaman="app">
 
   <div class="header">
-    <div class="logo">LOGO</div>
+    <img class="logo" src="logo.png" alt="Logo aplikasi" width="52" height="52">
     <div class="judul-app">Aplikasi Pencatatan Keuangan Harian<br>Mahasiswa</div>
     <input class="search" type="text" placeholder="Cari transaksi, kategori, atau lainnya...">
     <div class="user"><div class="avatar"></div> <span id="namaPengguna">Nama Pengguna</span> ▼</div>
