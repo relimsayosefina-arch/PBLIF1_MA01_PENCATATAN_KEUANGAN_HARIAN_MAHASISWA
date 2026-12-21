@@ -126,3 +126,12 @@ tfoot td { background: var(--latar); font-weight: 700; border-top: 2px solid var
 .pesan { font-size: 13px; margin-bottom: 12px; min-height: 18px; text-align: center; }
 .pesan.gagal { color: #b91c1c; }
 .pesan.sukses { color: #15803d; }
+
+/* ===== Tambahan versi PHP penuh ===== */
+.form-cari { flex: 1; max-width: 420px; margin-left: 24px; }
+.form-cari .search { margin-left: 0; max-width: none; width: 100%; }
+a.btn-kecil { display: inline-block; color: var(--teks); }
+form.inline { display: inline; }
+.pesan.kiri { text-align: left; }
+.catatan { font-size: 12px; color: var(--teks-pudar); margin-top: 8px; }
+@media (max-width: 800px) { .form-cari { display: none; } }

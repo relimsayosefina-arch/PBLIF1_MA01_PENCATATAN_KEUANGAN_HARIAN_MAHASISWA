@@ -1,44 +1,47 @@
-<!DOCTYPE html>
-<html lang="id">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Login</title>
-  <link rel="icon" type="image/png" href="logo.png">
-  <link rel="stylesheet" href="style.css?v=3">
-</head>
-<body>
+<?php
+require 'inc/fungsi.php';
 
-  <!-- BAGIAN ATAS -->
-  <div class="header">
-   <img class="logo" src="logo.png" alt="Logo aplikasi" width="52" height="52">
-    <div class="judul-app">Aplikasi Pencatatan Keuangan Harian<br>Mahasiswa</div>
-  </div>
+if (!empty($_SESSION['id_pengguna'])) { pindah('dashboard.php'); }
 
-  <!-- ISI HALAMAN: kotak login di tengah -->
-  <div class="halaman-auth">
-    <div class="kotak-auth">
+$pesan = ambil_flash();
+$username = '';
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    cek_csrf();
+    $username = trim($_POST['username'] ?? '');
+    $password = $_POST['password'] ?? '';
+
+    $stmt = $pdo->prepare('SELECT id_pengguna, nama_lengkap, password_hash FROM pengguna WHERE username = ?');
+    $stmt->execute([$username]);
+    $akun = $stmt->fetch();
+
+    if ($akun && password_verify($password, $akun['password_hash'])) {
+        session_regenerate_id(true);
+        $_SESSION['id_pengguna'] = (int)$akun['id_pengguna'];
+        $_SESSION['nama']        = $akun['nama_lengkap'];
+        pindah('dashboard.php');
+    }
+    $pesan = ['teks' => 'Username atau password salah.', 'ok' => false];
+}
+
+mulai_auth('Login');
+?>
       <h1>Login</h1>
       <p class="sub">Masuk untuk mengelola keuangan harianmu</p>
 
-      <!-- Setelah klik "Masuk", pindah ke halaman dashboard -->
-      <form id="formLogin">
+      <form method="post" action="login.php">
+        <?= csrf_field() ?>
         <div class="form-group">
           <label>Username</label>
-          <input type="text" id="username" placeholder="Masukkan username">
+          <input type="text" name="username" value="<?= e($username) ?>" placeholder="Masukkan username">
         </div>
         <div class="form-group">
           <label>Password</label>
-          <input type="password" id="password" placeholder="Masukkan password">
+          <input type="password" name="password" placeholder="Masukkan password">
         </div>
-        <p id="pesan" class="pesan"></p>
+        <?php cetak_pesan($pesan); ?>
         <button class="btn btn-utama btn-penuh" type="submit">Masuk</button>
       </form>
 
       <p class="link-bawah">Belum punya akun? <a href="registrasi.php">Registrasi</a></p>
-    </div>
-  </div>
-
-  <script src="script.js"></script>
-</body>
-</html>
+<?php akhir_auth(); ?>

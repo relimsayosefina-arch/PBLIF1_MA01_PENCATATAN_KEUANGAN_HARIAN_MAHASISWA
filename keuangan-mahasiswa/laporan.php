@@ -1,80 +1,99 @@
-<!DOCTYPE html>
-<html lang="id">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Laporan</title>
-  <link rel="stylesheet" href="style.css">
-</head>
-<body data-halaman="app">
+<?php
+require 'inc/fungsi.php';
+wajib_login();
+$idp = $_SESSION['id_pengguna'];
 
-  <div class="header">
-    <div class="logo">LOGO</div>
-    <div class="judul-app">Aplikasi Pencatatan Keuangan Harian<br>Mahasiswa</div>
-    <input class="search" type="text" placeholder="Cari transaksi, kategori, atau lainnya...">
-    <div class="user"><div class="avatar"></div> <span id="namaPengguna">Nama Pengguna</span> ▼</div>
-  </div>
+// Kategori untuk pilihan filter
+$stmt = $pdo->prepare('SELECT id_kategori, nama, jenis FROM kategori WHERE id_pengguna = ? ORDER BY jenis, nama');
+$stmt->execute([$idp]);
+$kategori_semua = $stmt->fetchAll();
 
-  <div class="layout">
+// Filter dari form (GET)
+$f_mulai   = tanggal_valid($_GET['mulai'] ?? '') ? $_GET['mulai'] : '';
+$f_selesai = tanggal_valid($_GET['selesai'] ?? '') ? $_GET['selesai'] : '';
+$f_kat     = (int)($_GET['kategori'] ?? 0);
+$f_jenis   = in_array($_GET['jenis'] ?? '', JENIS_VALID, true) ? $_GET['jenis'] : '';
 
-    <div class="sidebar">
-      <a href="dashboard.php">Dashboard</a>
-      <a href="kategori.php">Kategori</a>
-      <a href="transaksi.php">Transaksi</a>
-      <a href="laporan.php" class="aktif">Laporan</a>
-      <a href="login.php" id="logout">Logout</a>
-    </div>
+$where = ['id_pengguna = ?'];
+$par   = [$idp];
+if ($f_mulai !== '')   { $where[] = 'tanggal >= ?';    $par[] = $f_mulai; }
+if ($f_selesai !== '') { $where[] = 'tanggal <= ?';    $par[] = $f_selesai; }
+if ($f_kat > 0)        { $where[] = 'id_kategori = ?'; $par[] = $f_kat; }
+if ($f_jenis !== '')   { $where[] = 'jenis = ?';       $par[] = $f_jenis; }
 
-    <div class="konten">
+// Rekap per bulan + kategori: jumlah transaksi dan total nominal
+$stmt = $pdo->prepare(
+    "SELECT DATE_FORMAT(tanggal, '%Y-%m') AS bulan, kategori, jenis,
+            COUNT(*) AS jumlah, SUM(nominal) AS total
+     FROM v_transaksi
+     WHERE " . implode(' AND ', $where) . "
+     GROUP BY DATE_FORMAT(tanggal, '%Y-%m'), kategori, jenis
+     ORDER BY bulan DESC, total DESC");
+$stmt->execute($par);
+
+// Pisahkan menjadi rekap pemasukan dan pengeluaran, sambil menghitung totalnya
+$rekap = [
+    'Pemasukan'   => ['baris' => [], 'jumlah' => 0, 'nominal' => 0.0],
+    'Pengeluaran' => ['baris' => [], 'jumlah' => 0, 'nominal' => 0.0],
+];
+foreach ($stmt->fetchAll() as $g) {
+    $rekap[$g['jenis']]['baris'][]   = $g;
+    $rekap[$g['jenis']]['jumlah']   += (int)$g['jumlah'];
+    $rekap[$g['jenis']]['nominal']  += (float)$g['total'];
+}
+$saldo = $rekap['Pemasukan']['nominal'] - $rekap['Pengeluaran']['nominal'];
+
+mulai_halaman('Laporan', 'laporan');
+?>
       <h1>Laporan</h1>
       <p class="sub">Rekapitulasi keuangan berdasarkan periode dan kategori</p>
 
-      <!-- Filter laporan -->
       <div class="kotak">
         <h3>Filter Laporan</h3>
-        <form class="baris" id="formFilter">
-          <div class="form-group"><label>Periode Mulai</label><input type="date" id="mulai"></div>
-          <div class="form-group"><label>Periode Selesai</label><input type="date" id="selesai"></div>
-          <div class="form-group"><label>Kategori</label><select id="filterKategori"><option value="">Semua Kategori</option></select></div>
+        <form class="baris" method="get" action="laporan.php">
+          <div class="form-group"><label>Periode Mulai</label><input type="date" name="mulai" value="<?= e($f_mulai) ?>"></div>
+          <div class="form-group"><label>Periode Selesai</label><input type="date" name="selesai" value="<?= e($f_selesai) ?>"></div>
+          <div class="form-group"><label>Kategori</label>
+            <select name="kategori"><?= opsi_kategori($kategori_semua, $f_kat, 'Semua Kategori') ?></select></div>
           <div class="form-group"><label>Jenis Transaksi</label>
-            <select id="filterJenis"><option value="">Semua Jenis</option><option>Pemasukan</option><option>Pengeluaran</option></select></div>
+            <select name="jenis"><option value="">Semua Jenis</option>
+<?php foreach (JENIS_VALID as $j): ?>
+              <option<?= $f_jenis === $j ? ' selected' : '' ?>><?= $j ?></option>
+<?php endforeach; ?>
+            </select></div>
           <button class="btn btn-utama" type="submit">Tampilkan</button>
+          <a class="btn" href="laporan.php">Reset</a>
         </form>
       </div>
 
-      <!-- 3 kartu ringkasan (diisi otomatis) -->
       <div class="kartu-wrap">
-        <div class="kartu"><div class="ikon">+</div><div><small>Total Pemasukan</small><div class="angka" id="totalMasuk">Rp 0</div><small>Seluruh pemasukan periode ini</small></div></div>
-        <div class="kartu"><div class="ikon">-</div><div><small>Total Pengeluaran</small><div class="angka" id="totalKeluar">Rp 0</div><small>Seluruh pengeluaran periode ini</small></div></div>
-        <div class="kartu"><div class="ikon">=</div><div><small>Saldo</small><div class="angka" id="saldo">Rp 0</div><small>Pemasukan - Pengeluaran</small></div></div>
+        <div class="kartu"><div class="ikon">+</div><div><small>Total Pemasukan</small><div class="angka"><?= rupiah($rekap['Pemasukan']['nominal']) ?></div><small>Seluruh pemasukan periode ini</small></div></div>
+        <div class="kartu"><div class="ikon">-</div><div><small>Total Pengeluaran</small><div class="angka"><?= rupiah($rekap['Pengeluaran']['nominal']) ?></div><small>Seluruh pengeluaran periode ini</small></div></div>
+        <div class="kartu"><div class="ikon">=</div><div><small>Saldo</small><div class="angka"><?= rupiah($saldo) ?></div><small>Pemasukan - Pengeluaran</small></div></div>
       </div>
 
-      <!-- Dua tabel rekap berdampingan (diisi otomatis) -->
       <div class="dua-kolom">
-
+<?php foreach (['Pemasukan', 'Pengeluaran'] as $jenis): $r = $rekap[$jenis]; ?>
         <div class="kotak">
-          <h3>Rekap Pemasukan</h3>
+          <h3>Rekap <?= $jenis ?></h3>
           <table>
             <thead><tr><th>Periode</th><th>Kategori</th><th>Jumlah Transaksi</th><th>Total Nominal</th></tr></thead>
-            <tbody id="rekapMasuk"></tbody>
-            <tfoot><tr><td colspan="2">Total</td><td class="tengah" id="jumlahMasuk">0</td><td class="kanan" id="nominalMasuk">Rp 0</td></tr></tfoot>
+            <tbody>
+<?php if (!$r['baris']): ?>
+              <tr><td colspan="4" class="tengah">Belum ada data.</td></tr>
+<?php endif; ?>
+<?php foreach ($r['baris'] as $g): ?>
+              <tr>
+                <td><?= bulan_tahun($g['bulan']) ?></td>
+                <td><?= e($g['kategori']) ?></td>
+                <td class="tengah"><?= (int)$g['jumlah'] ?></td>
+                <td class="kanan"><?= rupiah($g['total']) ?></td>
+              </tr>
+<?php endforeach; ?>
+            </tbody>
+            <tfoot><tr><td colspan="2">Total</td><td class="tengah"><?= $r['jumlah'] ?></td><td class="kanan"><?= rupiah($r['nominal']) ?></td></tr></tfoot>
           </table>
         </div>
-
-        <div class="kotak">
-          <h3>Rekap Pengeluaran</h3>
-          <table>
-            <thead><tr><th>Periode</th><th>Kategori</th><th>Jumlah Transaksi</th><th>Total Nominal</th></tr></thead>
-            <tbody id="rekapKeluar"></tbody>
-            <tfoot><tr><td colspan="2">Total</td><td class="tengah" id="jumlahKeluar">0</td><td class="kanan" id="nominalKeluar">Rp 0</td></tr></tfoot>
-          </table>
-        </div>
-
+<?php endforeach; ?>
       </div>
-    </div>
-
-  </div>
-  <script src="script.js"></script>
-  <script src="aplikasi.js"></script>
-</body>
-</html>
+<?php akhir_halaman(); ?>

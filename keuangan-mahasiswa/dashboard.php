@@ -1,50 +1,40 @@
-<!DOCTYPE html>
-<html lang="id">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Dashboard</title>
-  <link rel="icon" type="image/png" href="logo.png">
-  <link rel="stylesheet" href="style.css?v=3">
-</head>
-<body data-halaman="app">
+<?php
+require 'inc/fungsi.php';
+wajib_login();
+$idp = $_SESSION['id_pengguna'];
 
-  <!-- BAGIAN ATAS -->
-  <div class="header">
-    <img class="logo" src="logo.png" alt="Logo aplikasi" width="52" height="52">
-    <div class="judul-app">Aplikasi Pencatatan Keuangan Harian<br>Mahasiswa</div>
-    <input class="search" type="text" placeholder="Cari transaksi, kategori, atau lainnya...">
-    <div class="user"><div class="avatar"></div> <span id="namaPengguna">Nama Pengguna</span> ▼</div>
-  </div>
+// Total pemasukan, pengeluaran, dan saldo
+$stmt = $pdo->prepare(
+    "SELECT COALESCE(SUM(CASE WHEN jenis = 'Pemasukan'   THEN nominal END), 0) AS masuk,
+            COALESCE(SUM(CASE WHEN jenis = 'Pengeluaran' THEN nominal END), 0) AS keluar
+     FROM v_transaksi WHERE id_pengguna = ?");
+$stmt->execute([$idp]);
+$total = $stmt->fetch();
+$saldo = (float)$total['masuk'] - (float)$total['keluar'];
 
-  <div class="layout">
+// 5 transaksi terbaru
+$stmt = $pdo->prepare('SELECT * FROM v_transaksi WHERE id_pengguna = ?
+                       ORDER BY tanggal DESC, id_transaksi DESC LIMIT 5');
+$stmt->execute([$idp]);
+$terbaru = $stmt->fetchAll();
 
-    <!-- MENU SAMPING -->
-    <div class="sidebar">
-      <a href="dashboard.php" class="aktif">Dashboard</a>
-      <a href="kategori.php">Kategori</a>
-      <a href="transaksi.php">Transaksi</a>
-      <a href="laporan.php">Laporan</a>
-      <a href="login.php" id="logout">Logout</a>
-    </div>
-
-    <div class="konten">
+mulai_halaman('Dashboard', 'dashboard');
+?>
       <h1>Dashboard</h1>
       <p class="sub">Ringkasan keuangan harian Anda</p>
 
-      <!-- 3 kartu ringkasan (angkanya diisi otomatis oleh aplikasi.js) -->
       <div class="kartu-wrap">
         <div class="kartu">
           <div class="ikon">+</div>
-          <div><small>Total Pemasukan</small><div class="angka" id="totalMasuk">Rp 0</div><small>Seluruh pemasukan</small></div>
+          <div><small>Total Pemasukan</small><div class="angka"><?= rupiah($total['masuk']) ?></div><small>Seluruh pemasukan</small></div>
         </div>
         <div class="kartu">
           <div class="ikon">-</div>
-          <div><small>Total Pengeluaran</small><div class="angka" id="totalKeluar">Rp 0</div><small>Seluruh pengeluaran</small></div>
+          <div><small>Total Pengeluaran</small><div class="angka"><?= rupiah($total['keluar']) ?></div><small>Seluruh pengeluaran</small></div>
         </div>
         <div class="kartu">
           <div class="ikon">=</div>
-          <div><small>Saldo</small><div class="angka" id="saldo">Rp 0</div><small>Pemasukan - Pengeluaran</small></div>
+          <div><small>Saldo</small><div class="angka"><?= rupiah($saldo) ?></div><small>Pemasukan - Pengeluaran</small></div>
         </div>
       </div>
 
@@ -55,19 +45,24 @@
         <a class="btn" href="laporan.php">Lihat Laporan</a>
       </div>
 
-      <!-- 5 transaksi terbaru (diisi otomatis) -->
       <div class="kotak">
         <h3>Transaksi Terbaru</h3>
         <table>
           <thead><tr><th>Tanggal</th><th>Jenis</th><th>Kategori</th><th>Keterangan</th><th>Nominal</th></tr></thead>
-          <tbody id="isiTerbaru"></tbody>
+          <tbody>
+<?php if (!$terbaru): ?>
+            <tr><td colspan="5" class="tengah">Belum ada transaksi.</td></tr>
+<?php endif; ?>
+<?php foreach ($terbaru as $t): ?>
+            <tr>
+              <td><?= tanggal_indo($t['tanggal']) ?></td>
+              <td><?= e($t['jenis']) ?></td>
+              <td><?= e($t['kategori']) ?></td>
+              <td><?= e($t['keterangan']) ?></td>
+              <td class="kanan"><?= rupiah($t['nominal']) ?></td>
+            </tr>
+<?php endforeach; ?>
+          </tbody>
         </table>
       </div>
-    </div>
-
-  </div>
-  <script src="script.js"></script>
-  <script src="aplikasi.js"></script>
-  <script src="navigasi.js"></script>
-</body>
-</html>
+<?php akhir_halaman(); ?>
